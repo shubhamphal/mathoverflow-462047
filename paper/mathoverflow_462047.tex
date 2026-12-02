@@ -1,0 +1,523 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\fg}{\mathfrak{g}}
+\newcommand{\fa}{\mathfrak{a}}
+\newcommand{\fb}{\mathfrak{b}}
+\newcommand{\fk}{\mathfrak{k}}
+\newcommand{\ff}{\mathfrak{f}}
+\newcommand{\ad}{\mathrm{ad}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Der}{\mathrm{Der}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\leandecl}[2]{\texttt{#1} (line~#2)}
+
+\title[Disconnected vs.\ Connected Lie Integrals of Simply Connected Lie Groups]{A Connected Simply Connected Real Lie Group with a Disconnected Lie Integral and No Connected Lie Integral:\\A Disproof of MathOverflow Question 462047}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 22E25, 17B30; Secondary 20F12, 22D05, 22E15}
+\keywords{Integrals of groups, derived subgroup, commutator-realisable Lie group, characteristically nilpotent Lie algebra, disconnected Lie group, Baire category theorem, automatic continuity}
+
+\begin{document}
+
+\begin{abstract}
+Following B.~H.~Neumann and Ara\'ujo--Cameron--Casolo--Matucci, an \emph{integral} of a group $G$ is a group $H$ whose derived subgroup $[H, H]$ is isomorphic to $G$.
+In January~2024, David~A.~Towers asked (MathOverflow question~462047; Mathematics Stack Exchange question~4841998) whether every connected, simply connected finite-dimensional real Lie group $G$ that admits a (possibly disconnected) Lie integral $H$ must also admit a \emph{connected} Lie integral $K$.
+We answer this question in the negative by constructing a connected, simply connected $9$-dimensional nilpotent real Lie group $G$ of class~$7$ (diffeomorphic to $\R^9$, in explicit polynomial Malcev coordinates of the second kind, inspired by Dyer's 1970 Lie algebra) such that:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $G$ admits a smooth involutive automorphism $\sigma$ for which the $2$-component $9$-dimensional Lie group $H := G \rtimes_{\sigma} (\Z/2\Z)$ satisfies $[H, H] = G \times \{0\}$ as a closed and open embedded normal Lie subgroup of index~$2$;
+  \item $G$ admits no connected Lie integral (neither closed nor immersed)—and more strongly, there is no continuous injective group homomorphism $f : G \to K$ with $f(G) = [K, K]$ into \emph{any} connected, locally compact, Hausdorff topological group $K$;
+  \item the Lie algebra $\fg$ of $G$ is characteristically nilpotent ($\dim \Der(\fg) = 14$, with $\Der(\fg)(\fg) \subseteq [\fg, \fg]$), and hence cannot equal $[\fk, \fk]$ for any Lie algebra $\fk$.
+\end{enumerate}
+This also answers Problem~10.20 of Ara\'ujo, Cameron, Casolo, and Matucci (\emph{Bull.\ Math.\ Sci.}~9, 2019) in the negative and demonstrates that ambient connectedness cannot be omitted from Theorem~5.3 of Siciliano and Towers (\emph{Arch.\ Math.\ (Basel)}~126, 2026).
+The main theorems are formally verified in Lean~4 over Mathlib in 1,545 lines with zero non-standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Given a group $G$, an \emph{integral} of $G$ (also called a \emph{commutator realization} of $G$) is a group $H$ whose derived (commutator) subgroup $[H, H]$ is isomorphic to $G$; the systematic inverse study of which groups admit integrals goes back to B.~H.~Neumann~\cite{Neu56} and was revived across finite, infinite, topological, and Lie groups by Ara\'ujo, Cameron, Casolo, and Matucci~\cite{ACCM19} (see also~\cite{AAC24}).
+Analogously, a Lie algebra $\fg$ is called \emph{integrable} (or a \emph{derived Lie algebra}) if $\fg \cong [\fk, \fk]$ for some Lie algebra $\fk$.
+In Problem~10.20 of~\cite{ACCM19}, Ara\'ujo, Cameron, Casolo, and Matucci asked:
+\begin{quote}
+\emph{Is it true that a Lie algebra is integrable if and only if the corresponding Lie group is?}
+\end{quote}
+
+Recently, Siciliano and Towers~\cite[Theorem~5.3]{ST26} proved that if $G$ is a connected, simply connected finite-dimensional real Lie group, then $G$ admits a \emph{simply connected} (equivalently, by passing to the universal cover, a \emph{connected}) Lie integral $K$ if and only if its Lie algebra $\fg$ is a derived Lie algebra.
+To relate this criterion to arbitrary (not necessarily connected) Lie integrals, Towers posed the following question in January~2024 on MathOverflow~\cite{Tow24} (and on Mathematics Stack Exchange, question~4841998):
+\begin{quote}
+\emph{Suppose that $G$ is a connected, simply connected real Lie group and that there exists a (possibly disconnected) Lie group $H$ with $G = [H, H]$. Does there always exist a connected Lie group $K$ with $G = [K, K]$?}
+\end{quote}
+Note that passing from a disconnected integral $H$ to its identity component $H^{\circ}$ does not preserve the derived subgroup in general: for instance, $H = \R \rtimes \{\pm 1\}$ has $[H, H] = \R$ whereas $[H^{\circ}, H^{\circ}] = \{0\}$, although $\R$ happens to admit an unrelated connected integral (the $3$-dimensional Heisenberg group).
+Similarly, any finite-dimensional real Lie group $H$ has derived subgroup $[H, H]$ which is an immersed (not necessarily closed) virtual Lie subgroup~\cite{Got49,Yam50}.
+
+We adopt the standard manifold-theoretic definition of a Lie integral (matching our Lean~4 formalization \texttt{Mathoverflow462047.lean}, namespace \texttt{Mathoverflow462047}), in which all Lie groups are Hausdorff, second-countable, finite-dimensional $C^{\infty}$ real Lie groups (modeled on $\R^d$; \leandecl{Euclidean}{66}, \leandecl{model}{68}) and $[H, H]$ is allowed to be an immersed Lie subgroup.
+
+\begin{definition}[Lie integrals; \leandecl{AdmitsIntegral}{73}]\label{def:integral}
+Let $G$ be a $d$-dimensional real $C^{\infty}$ Lie group.
+We say that $G$ \emph{admits a Lie integral} (written $\texttt{AdmitsIntegral}\ G\ \texttt{false}$) if there exist $e \in \N$, a Hausdorff, second-countable $e$-dimensional real $C^{\infty}$ Lie group $H$, and a $C^{\infty}$ injective group homomorphism $f : G \to H$ such that $f(G) = [H, H]$, where $[H, H]$ denotes the abstract subgroup generated by $\{a b a^{-1} b^{-1} : a, b \in H\}$.
+We say that $G$ \emph{admits a connected Lie integral} (written $\texttt{AdmitsIntegral}\ G\ \texttt{true}$) if $H$ can additionally be chosen connected.
+\end{definition}
+
+Our main theorems answer Towers' question~\cite{Tow24} in the negative, and in fact establish the strongest possible dichotomy between the positive and negative sides: $G$ is realized as a \emph{closed and open} (index-$2$, embedded) derived subgroup of a $2$-component Lie group $H$, yet cannot be realized even by a \emph{merely continuous} injective homomorphism onto $[K, K]$ inside \emph{any} connected, locally compact, Hausdorff topological group $K$ (finite- or infinite-dimensional, e.g.\ any connected Lie or locally compact pro-Lie group~\cite{HM07}).
+
+\begin{theorem}[Disproof of MathOverflow 462047; \leandecl{mathoverflow\_\allowbreak{}462047}{1528}]\label{thm:main}
+There exists a connected, simply connected finite-dimensional real $C^{\infty}$ Lie group $G$ (Hausdorff and second-countable, of dimension $d = 9$) that admits a Lie integral, yet admits no connected Lie integral.
+\end{theorem}
+
+\begin{theorem}[Strengthened locally compact Hausdorff obstruction; \leandecl{mathoverflow\_\allowbreak{}462047\_\allowbreak{}strong}{1505}]\label{thm:strong}
+There exists a connected, simply connected $9$-dimensional nilpotent real $C^{\infty}$ Lie group $G$ (diffeomorphic to $\R^9$, of nilpotency class~$7$) such that:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $G$ admits a $2$-component $9$-dimensional real $C^{\infty}$ Lie integral $H = G \rtimes_{\sigma} (\Z/2\Z)$ in which the canonical inclusion $\iota : G \hookrightarrow H$, $x \mapsto (x, 0)$, is a smooth closed and open embedding with $\iota(G) = [H, H]$ \textup{(}\leandecl{admitsIntegral\_\allowbreak{}G9\_\allowbreak{}false}{599}\textup{)};
+  \item $G$ admits no connected Lie integral \textup{(}\leandecl{not\_\allowbreak{}admitsIntegral\_\allowbreak{}G9\_\allowbreak{}true}{1487}\textup{)};
+  \item for every connected, locally compact, Hausdorff topological group $K$ and every continuous injective group homomorphism $f : G \to K$, one has $f(G) \ne [K, K]$ \textup{(}\leandecl{not\_\allowbreak{}connected\_\allowbreak{}topological\_\allowbreak{}integral}{1356}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+At the Lie-algebra level, combining Theorem~\ref{thm:strong}(i) with the classical theorem of Leger and T\^og\^o~\cite{LT59} (proved directly for $\fg$ in Proposition~\ref{prop:accm}) yields an immediate negative answer to Problem~10.20 of Ara\'ujo--Cameron--Casolo--Matucci~\cite{ACCM19}:
+
+\begin{corollary}[Negative solution of~\cite{ACCM19}, Problem~10.20; sharpness of~\cite{ST26}, Theorem~5.3]\label{cor:accm}
+The $9$-dimensional real Lie algebra $\fg = \mathrm{Lie}(G)$ of Theorem~\ref{thm:strong} is characteristically nilpotent ($\dim \Der(\fg) = 14$ and $\Der(\fg)(\fg) \subseteq [\fg, \fg]$), and hence admits no finite- or infinite-dimensional Lie-algebra integral $\fk$ with $[\fk, \fk] \cong \fg$, whereas its connected, simply connected real Lie group $G$ admits a $9$-dimensional real Lie-group integral $H = G \rtimes_{\sigma} (\Z/2\Z)$ with $[H, H] = G$ (closed and open).
+\end{corollary}
+
+\subsection*{Conceptual mechanism and organization}
+If a connected Lie group $K$ contains $G$ as its derived subgroup $[K, K]$, then the adjoint action of $K$ maps into the identity component $\Aut(\fg)^{\circ}$ of $\Aut(\fg)$, whose Lie algebra is $\Der(\fg)$; differentiating $[K, K] = G$ forces $\ad(\fg) \subseteq [\Der(\fg), \Der(\fg)]$ (and when $\fg$ is characteristically nilpotent~\cite{DL57,LT59}, every derivation is nilpotent and $\fg$ cannot be a derived Lie algebra; cf.\ Greenberg~\cite{Gre69}).
+By contrast, when $H$ is \emph{disconnected}, its adjoint action can reach outer components of $\Aut(\fg) / \Aut(\fg)^{\circ}$!
+If $\fg$ is characteristically nilpotent—so $\Aut(\fg)^{\circ}$ is unipotent—yet $\Aut(\fg) = \Aut(\fg)^{\circ} \rtimes \{1, \sigma\}$ possesses an involutive grading automorphism $\sigma$ acting as $-1$ on a generating set of $\fg$ (a phenomenon exhibited in dimension~$9$ by Dyer~\cite{Dye70}; cf.\ Leger and Luks~\cite{LL72}), then in $H = G \rtimes_{\sigma} (\Z/2\Z)$ the commutators $[(1, 1), (\exp(-\frac{t}{2} X), 0)] = (\exp(t X), 0)$ recover every $\sigma$-odd generator $X$ directly from $(\sigma - \id)$, and their iterated brackets generate all of $G$.
+
+Both to keep the formalization completely elementary (requiring neither Baker--Campbell--Hausdorff series, Lie's third theorem, nor induced Lie-algebra differentials) and to obtain the far stronger locally compact Hausdorff obstruction of Theorem~\ref{thm:strong}(iii), we carry out the entire proof directly at the group level:
+\begin{itemize}[nosep]
+  \item Section~\ref{sec:group} defines $\fg$ and realizes $G$ globally on $\R^9$ via explicit polynomial Malcev coordinates of the second kind, then constructs $H = G \rtimes_{\sigma} (\Z/2\Z)$ and proves $[H, H] = G \times \{0\}$.
+  \item Section~\ref{sec:rigidity} determines the characteristic lower central series and centralizer subgroup $F_1 = C_G(F_6)$ of $G$, deduces that every continuous automorphism $\alpha \in \Aut_{\mathrm{cont}}(G)$ has leading diagonal sign $\varepsilon(\alpha) \in \{+1, -1\}$, and constructs an additive character $\tau : \Aut_{\mathrm{cont}}^+(G) \to (\R, +)$ that does not vanish on the inner automorphism $\mathrm{conj}_G(e_0(1))$.
+  \item Section~\ref{sec:baire} proves a general Baire-category automatic point-continuity lemma for maps into $\sigma$-compact spaces composed with continuous injections into Hausdorff spaces—crucially handling arbitrary non-closed immersions $f : G \to K$—and completes the proofs of Theorems~\ref{thm:main} and~\ref{thm:strong}, followed by the explicit derivation analysis proving Corollary~\ref{cor:accm}.
+  \item Section~\ref{sec:lean} documents the Lean~4 formalization and declaration alignment.
+\end{itemize}
+
+\section{The Polynomial Lie Group $G$ and Its Disconnected Integral $H$}\label{sec:group}
+
+\subsection{The underlying $9$-dimensional $\Z/2\Z$-graded Lie algebra $\fg$}
+Motivated by Dyer's $9$-dimensional nilpotent Lie algebra~\cite{Dye70}, consider the $9$-dimensional real vector space $\fg$ with ordered basis $v_0, v_1, \dots, v_8$ and skew-symmetric bracket given by the $11$ nonzero basis relations
+\begin{equation}\label{eq:brackets}
+\begin{gathered}
+  [v_0, v_1] = v_2,\quad [v_0, v_2] = v_3,\quad [v_0, v_3] = v_4,\quad
+  [v_0, v_4] = v_6,\quad [v_0, v_6] = v_7,\quad [v_0, v_7] = v_8, \\
+  [v_1, v_2] = v_5,\quad [v_1, v_5] = v_7,\quad [v_2, v_5] = v_8,\quad
+  [v_1, v_4] = v_8,\quad [v_2, v_3] = -v_8,
+\end{gathered}
+\end{equation}
+with $[v_i, v_j] = 0$ for all remaining pairs $0 \le i < j \le 8$.
+The subspace $\fa := \spn(v_2, \dots, v_8)$ is a $7$-dimensional two-step nilpotent Lie algebra (its only nonzero brackets $[v_2, v_5] = v_8$ and $[v_2, v_3] = -v_8$ land in its center), $\ad(v_1)|_{\fa}$ is a nilpotent derivation of $\fa$ of index~$3$ ($v_2 \mapsto v_5 \mapsto v_7 \mapsto 0$, $v_4 \mapsto v_8$, and $v_3, v_6, v_8 \mapsto 0$; note $[\ad(v_1) v_2, v_5] + [v_2, \ad(v_1) v_5] = 0$ and $[\ad(v_1) v_2, v_3] = [v_5, v_3] = 0$), and $\ad(v_0)$ is a derivation of $\fb := \fa \rtimes \R v_1$ with $(\ad(v_0)|_{\fa})^6 = 0$ (verified directly on the nontrivial pairs $(v_1, v_2)$, $(v_1, v_3)$, $(v_1, v_4)$, $(v_1, v_5)$, $(v_2, v_3)$, $(v_2, v_5)$: for example, $[[v_0, v_1], v_3] + [v_1, [v_0, v_3]] = [v_2, v_3] + [v_1, v_4] = -v_8 + v_8 = 0$, and $[[v_0, v_1], v_5] + [v_1, [v_0, v_5]] = [v_2, v_5] + 0 = v_8 = [v_0, v_7] = [v_0, [v_1, v_5]]$).
+Thus $\fg = (\fa \rtimes \R v_1) \rtimes \R v_0$ is a $7$-step nilpotent real Lie algebra generated by $v_0$ and $v_1$.
+
+Assign to $v_0, \dots, v_8$ the sign vector (\leandecl{sigmaSign}{376})
+\begin{equation}\label{eq:signs}
+  (\varepsilon_0, \varepsilon_1, \varepsilon_2, \varepsilon_3, \varepsilon_4, \varepsilon_5, \varepsilon_6, \varepsilon_7, \varepsilon_8)
+  := (-1, -1, +1, -1, +1, -1, -1, +1, -1).
+\end{equation}
+In each of the $11$ relations $[v_i, v_j] = \pm v_k$ of~\eqref{eq:brackets}, one has $\varepsilon_i \varepsilon_j = \varepsilon_k$: multiplication by $\varepsilon_0 = -1$ alternates signs along the chain $v_1 \to v_2 \to v_3 \to v_4 \to v_6 \to v_7 \to v_8$ ($-1, +1, -1, +1, -1, +1, -1$), while $\varepsilon_1 \varepsilon_2 = -1 = \varepsilon_5$, $\varepsilon_1 \varepsilon_5 = +1 = \varepsilon_7$, $\varepsilon_2 \varepsilon_5 = -1 = \varepsilon_8$, $\varepsilon_1 \varepsilon_4 = -1 = \varepsilon_8$, and $\varepsilon_2 \varepsilon_3 = -1 = \varepsilon_8$.
+Hence the diagonal involution $\sigma(v_i) := \varepsilon_i v_i$ is an order-$2$ Lie-algebra automorphism of $\fg$.
+
+\subsection{Explicit polynomial Malcev realization of $G$}
+We construct the simply connected Lie group $G$ (\leandecl{G9}{141}) directly on $\R^9$ (with its standard Euclidean topology and global single-chart smooth structure), encoding the second-kind Malcev coordinates $g(x_0, \dots, x_8) = \exp(x_0 v_0)\exp(x_1 v_1)\exp\bigl(\sum_{i=2}^{8} x_i v_i\bigr)$ purely by polynomial maps.
+
+Write $\R^7$ (\leandecl{Vec7}{90}) for tuples $a = (a_2, a_3, a_4, a_5, a_6, a_7, a_8)$, equipped with the two-step nilpotent Baker--Campbell--Hausdorff product $a *_A b$ (\leandecl{mulA}{99}) and inverse $-a$ (\leandecl{negA}{108}):
+\begin{align*}
+  (a *_A b)_i &:= a_i + b_i \quad (2 \le i \le 7), \\
+  (a *_A b)_8 &:= a_8 + b_8 + \tfrac{1}{2}(a_2 b_5 - a_5 b_2 - a_2 b_3 + a_3 b_2).
+\end{align*}
+Define the unipotent exponential operators $E_2(u) := \exp(u\,\ad(v_1)|_{\fa})$ (\leandecl{expAd2}{111}) and $E_1(r) := \exp(r\,\ad(v_0)|_{\fa})$ (\leandecl{expAd1}{120}) on $\R^7$ by
+\begin{align*}
+  E_2(u)(a) &:= \bigl(a_2,\, a_3,\, a_4,\, a_5 + u a_2,\, a_6,\, a_7 + u a_5 + \tfrac{1}{2} u^2 a_2,\, a_8 + u a_4\bigr), \\
+  E_1(r)(a) &:= \Bigl(a_2,\; a_3 + r a_2,\; a_4 + r a_3 + \tfrac{1}{2} r^2 a_2,\; a_5,\; a_6 + r a_4 + \tfrac{1}{2} r^2 a_3 + \tfrac{1}{6} r^3 a_2, \\
+            &\qquad a_7 + r a_6 + \tfrac{1}{2} r^2 a_4 + \tfrac{1}{6} r^3 a_3 + \tfrac{1}{24} r^4 a_2, \\
+            &\qquad a_8 + r a_7 + \tfrac{1}{2} r^2 a_6 + \tfrac{1}{6} r^3 a_4 + \tfrac{1}{24} r^4 a_3 + \tfrac{1}{120} r^5 a_2\Bigr),
+\end{align*}
+and define the polynomial commutator cocycle $c(r, t) \in \R^7$ (\leandecl{cocycle12}{131}), recording $\exp(r v_0)\exp(t v_1)\exp(-r v_0)\exp(-t v_1) \in \exp(\fa)$, by
+\begin{equation}\label{eq:cocycle}
+  c(r, t) := \Bigl(r t,\; \tfrac{1}{2} r^2 t,\; \tfrac{1}{6} r^3 t,\; -\tfrac{1}{2} r t^2,\; \tfrac{1}{24} r^4 t,\; \tfrac{1}{6} r t^3 + \tfrac{1}{120} r^5 t,\; \tfrac{1}{12} r^2 t^3 - \tfrac{1}{12} r^3 t^2 + \tfrac{1}{720} r^6 t\Bigr).
+\end{equation}
+For $x = (x_0, x_1, a)$ and $y = (y_0, y_1, b)$ in $G = \R^9$ (with $a, b \in \R^7$; \leandecl{tail7}{176}, \leandecl{ofParts}{179}), define the multiplication (\leandecl{gmul}{182}), identity $1 := 0$ (\leandecl{gone}{187}), and inverse (\leandecl{ginv}{189}) by
+\begin{align}
+  x \cdot y &:= \Bigl(x_0 + y_0,\; x_1 + y_1,\; E_2(-y_1)\bigl(c(-y_0, x_1) *_A E_1(-y_0)(a)\bigr) *_A b\Bigr), \label{eq:gmul} \\
+  x^{-1} &:= \Bigl(-x_0,\; -x_1,\; c(x_0, -x_1) *_A E_1(x_0)\bigl(E_2(x_1)(-a)\bigr)\Bigr). \label{eq:ginv}
+\end{align}
+For each $i \in \{0, \dots, 8\}$ and $t \in \R$, denote the $i$-th coordinate axis element by $e_i(t) := t\,\mathbf{e}_i \in G$ (\leandecl{oneP}{335}).
+
+\begin{proposition}[Lie-group structure and factorization of $G$; \leandecl{contDiff\_\allowbreak{}gmul}{310}, \leandecl{contDiff\_\allowbreak{}ginv}{317}, \leandecl{oneP\_\allowbreak{}add}{350}, \leandecl{G9\_\allowbreak{}factor}{360}]\label{prop:G9}
+Equipped with~\eqref{eq:gmul}--\eqref{eq:ginv} and the Euclidean manifold structure of $\R^9$, $G$ is a Hausdorff, second-countable, connected, simply connected $9$-dimensional real $C^{\infty}$ Lie group.
+Moreover, each $e_i : (\R, +) \to G$ ($0 \le i \le 8$) is a continuous one-parameter subgroup ($e_i(0) = 1$, $e_i(s + t) = e_i(s) e_i(t)$, $e_i(t)^{-1} = e_i(-t)$), and every $x = (x_0, \dots, x_8) \in G$ factors as
+\begin{equation}\label{eq:factor}
+  x = e_0(x_0) e_1(x_1) e_2(x_2) e_3(x_3) e_4(x_4) e_5(x_5) e_6(x_6) e_7(x_7) e_8\bigl(x_8 + \tfrac{1}{2}(x_2 x_3 - x_2 x_5)\bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Direct polynomial expansion verifies that $(\R^7, *_A, 0, -)$ is a group (\leandecl{mulA\_\allowbreak{}assoc}{194}), that $E_1$ and $E_2$ are one-parameter groups of $*_A$-automorphisms (\leandecl{expAd2\_\allowbreak{}add}{210}, \leandecl{expAd1\_\allowbreak{}add}{213}, \leandecl{expAd2\_\allowbreak{}mulA}{216}, \leandecl{expAd1\_\allowbreak{}mulA}{220}), that $c$ satisfies the cocycle identities
+\[
+  c(r + s, t) = c(r, t) *_A E_1(r)\bigl(c(s, t)\bigr), \qquad
+  c(r, t_1 + t_2) = E_2(-t_2)\bigl(c(r, t_1)\bigr) *_A c(r, t_2)
+\]
+(\leandecl{cocycle12\_\allowbreak{}add}{224}), and that $(x \cdot y) \cdot z = x \cdot (y \cdot z)$, $1 \cdot x = x \cdot 1 = x$, and $x^{-1} \cdot x = 1$ hold identically as polynomial identities in the coordinates of $x, y, z$.
+Because every coordinate of $x \cdot y$ and $x^{-1}$ is a polynomial in the coordinates of $x$ and $y$, both operations are $C^{\infty}$, making $G$ a $9$-dimensional real Lie group.
+As a topological space $G = \R^9$ is Hausdorff, second-countable, and convex (hence contractible, path-connected, and simply connected).
+Finally, $e_i(s) \cdot e_i(t) = e_i(s + t)$ holds because the cross terms vanish when only coordinate~$i$ is nonzero, and multiplying out the right-hand side of~\eqref{eq:factor} gives $(x_0, x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8)$ since the sole $*_A$-correction from $e_2(x_2)$ multiplying $e_3(x_3) e_4(x_4) e_5(x_5)$ is $\frac{1}{2}(x_2 x_5 - x_2 x_3)$, cancelling $\frac{1}{2}(x_2 x_3 - x_2 x_5)$.
+\end{proof}
+
+\subsection{The $2$-component Lie integral $H = G \rtimes_{\sigma} (\Z/2\Z)$}
+Define $\sigma : G \to G$ (\leandecl{sigmaFun}{378}) coordinatewise by $(\sigma(x))_i := \varepsilon_i x_i$, with $\varepsilon_i \in \{\pm 1\}$ as in~\eqref{eq:signs}.
+Each monomial in~\eqref{eq:gmul} is homogeneous of parity $\varepsilon_i$ in coordinate~$i$, so $\sigma$ is a $C^{\infty}$ involutive group automorphism of $G$: $\sigma(\sigma(x)) = x$, $\sigma(1) = 1$, and $\sigma(x \cdot y) = \sigma(x) \cdot \sigma(y)$ (\leandecl{sigmaFun\_\allowbreak{}invol}{381}, \leandecl{sigmaFun\_\allowbreak{}mul}{390}, \leandecl{contDiff\_\allowbreak{}sigmaFun}{397}).
+
+Form the semidirect product $H := G \rtimes_{\sigma} (\Z/2\Z)$, realized concretely as the disjoint union $G \sqcup G = G \times \{0, 1\}$ (\leandecl{H9}{403}) with multiplication (\leandecl{hmul}{405}) and inversion (\leandecl{hinv}{411})
+\begin{align*}
+  (x, 0)(y, 0) &:= (x y, 0), & (x, 0)(y, 1) &:= (x y, 1), \\
+  (x, 1)(y, 0) &:= (x\,\sigma(y), 1), & (x, 1)(y, 1) &:= (x\,\sigma(y), 0), \\
+  (x, 0)^{-1} &:= (x^{-1}, 0), & (x, 1)^{-1} &:= (\sigma(x^{-1}), 1),
+\end{align*}
+and identity $(1, 0)$ (\leandecl{instGroupH9}{415}).
+Equipped with the disjoint-union topology and smooth $9$-manifold atlas on $G \sqcup G$, $H$ is a Hausdorff, second-countable, $2$-component $9$-dimensional real $C^{\infty}$ Lie group (\leandecl{lieGroup\_\allowbreak{}H9}{435}), because on each of the four clopen components of $H \times H$ (and two clopen components of $H$) the group operations reduce to smooth compositions of multiplication, inversion, and $\sigma$ on $G$.
+
+\begin{proposition}[Disconnected Lie integral; \leandecl{admitsIntegral\_\allowbreak{}G9\_\allowbreak{}false}{599}]\label{prop:disconnected}
+The canonical inclusion $\iota : G \to H$, $\iota(x) := (x, 0)$ \textup{(}\leandecl{inclH}{476}\textup{)}, is a $C^{\infty}$ injective group homomorphism (a smooth closed and open embedding of index~$2$) with $\iota(G) = [H, H]$ \textup{(}\leandecl{inclH\_\allowbreak{}range\_\allowbreak{}eq\_\allowbreak{}commutator}{582}\textup{)}.
+Hence $G$ admits a Lie integral \textup{(}$\texttt{AdmitsIntegral}\ G\ \texttt{false}$\textup{)}.
+\end{proposition}
+
+\begin{proof}
+Clearly $\iota$ is a smooth injective homomorphism onto the identity component $G \times \{0\}$, which is both closed and open in $G \sqcup G$.
+Projection to the second factor $H \to \Z/2\Z$ is a group homomorphism onto an abelian group with kernel $\iota(G)$, so every commutator $[h_1, h_2] = h_1 h_2 h_1^{-1} h_2^{-1}$ lies in $\iota(G)$, giving $[H, H] \le \iota(G)$.
+
+For the reverse inclusion $\iota(G) \le [H, H]$, let $s := (1, 1) \in H$ (so $s^{-1} = (1, 1)$).
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item \emph{Odd coordinates $i \in \{0, 1, 3, 5, 6, 8\}$} (\leandecl{odd\_\allowbreak{}oneP\_\allowbreak{}mem\_\allowbreak{}commH}{481}): here $\varepsilon_i = -1$, so $\sigma(e_i(u)) = e_i(-u)$. For every $t \in \R$,
+  \begin{align*}
+    \bigl[s,\, \iota(e_i(-t/2))\bigr]
+    &= (1, 1)(e_i(-t/2), 0)(1, 1)(e_i(t/2), 0) \\
+    &= \bigl(\sigma(e_i(-t/2))\, e_i(t/2),\, 0\bigr) = \iota(e_i(t)) \in [H, H].
+  \end{align*}
+  \item \emph{Even coordinates $i \in \{7, 4, 2\}$ in descending order} (\leandecl{all\_\allowbreak{}oneP\_\allowbreak{}mem\_\allowbreak{}commH}{503}): write $[x, y] := x y x^{-1} y^{-1}$ in $G$, and note that $\iota([x, y]) = [\iota(x), \iota(y)] \in [H, H]$ for all $x, y \in G$. Direct evaluation in~\eqref{eq:gmul} gives, for every $t \in \R$:
+  \begin{itemize}[nosep]
+    \item $[e_1(t), e_5(1)] = e_7(t)$, whence $\iota(e_7(t)) \in [H, H]$ (so all $e_i(u)$ with $i \in \{5, 6, 7, 8\}$ now lie in $\iota^{-1}([H, H])$);
+    \item $[e_0(1), e_3(t)]$ has coordinates $0, 1, 2, 3, 5$ equal to $0$ and coordinate~$4$ equal to $t$, so by~\eqref{eq:factor} it factors as $e_4(t) e_6(r_6) e_7(r_7) e_8(r_8)$ for real numbers $r_6, r_7, r_8$; since $e_6(r_6), e_7(r_7), e_8(r_8) \in \iota^{-1}([H, H])$, multiplying on the right by their inverses gives $\iota(e_4(t)) \in [H, H]$ (so all $e_i(u)$ with $i \ge 3$ now lie in $\iota^{-1}([H, H])$);
+    \item $[e_0(1), e_1(t)]$ has coordinates $0, 1$ equal to $0$ and coordinate~$2$ equal to $t$, so by~\eqref{eq:factor} it factors as $e_2(t) e_3(r_3) e_4(r_4) e_5(r_5) e_6(r_6) e_7(r_7) e_8(r_8)$; cancelling $e_3(r_3)\cdots e_8(r_8) \in \iota^{-1}([H, H])$ gives $\iota(e_2(t)) \in [H, H]$.
+  \end{itemize}
+\end{enumerate}
+Thus $\iota(e_i(t)) \in [H, H]$ for all $i \in \{0, \dots, 8\}$ and $t \in \R$.
+By the factorization~\eqref{eq:factor}, $\iota(x) \in [H, H]$ for every $x \in G$, so $\iota(G) = [H, H]$.
+\end{proof}
+
+\section{Characteristic Filtration and Rigidity of Continuous Automorphisms}\label{sec:rigidity}
+
+Define the seven nested coordinate-vanishing subsets of $G$ (\leandecl{inF1}{606}--\leandecl{inF8}{612}):
+\begin{align*}
+  F_1 &:= \{x \in G : x_0 = 0\}, &
+  F_2 &:= \{x \in G : x_0 = x_1 = 0\}, \\
+  F_3 &:= \{x \in F_2 : x_2 = 0\}, &
+  F_4' &:= \{x \in F_3 : x_3 = x_5 = 0\}, \\
+  F_6 &:= \{x \in F_4' : x_4 = 0\}, &
+  F_7 &:= \{x \in F_6 : x_6 = 0\}, \\
+  F_8 &:= \{x \in F_7 : x_7 = 0\} = \{e_8(t) : t \in \R\}.
+\end{align*}
+Each of $F_2, F_3, F_4', F_6, F_7, F_8$ is a normal subgroup of $G$ (\leandecl{subF2}{669}--\leandecl{subF8}{711}), as is $F_1$.
+For any subgroup $S \le G$, write $[G, S] := \langle \{[g, s] : g \in G,\, s \in S\} \rangle$ (\leandecl{stepSub}{831}).
+
+\begin{lemma}[Characteristic filtration; \leandecl{stepSub\_\allowbreak{}eq\_\allowbreak{}ladder}{887}, \leandecl{inF1\_\allowbreak{}iff\_\allowbreak{}centralizes\_\allowbreak{}F6}{1012}]\label{lem:filtration}
+The lower central series of $G$ is given by
+\begin{equation}\label{eq:lcs}
+  [G, G] = F_2,\quad [G, F_2] = F_3,\quad [G, F_3] = F_4',\quad
+  [G, F_4'] = F_6,\quad [G, F_6] = F_7,\quad [G, F_7] = F_8,
+\end{equation}
+with $[G, F_8] = \{1\}$, and $F_1$ is the exact centralizer of $F_6$ in $G$:
+\begin{equation}\label{eq:centralizer}
+  F_1 = C_G(F_6) := \{x \in G : [x, y] = 1 \text{ for all } y \in F_6\}.
+\end{equation}
+Consequently, every (even abstract) bijective group endomorphism $\alpha$ of $G$ preserves each of $F_1, F_2, F_3, F_4', F_6, F_7, F_8$ with $x \in F_j \iff \alpha(x) \in F_j$ \textup{(}\leandecl{aut\_\allowbreak{}preserves\_\allowbreak{}filtration}{1046}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Direct evaluation of $[x, y] = x y x^{-1} y^{-1}$ in~\eqref{eq:gmul} gives the six leading-coordinate commutator formulas (\leandecl{comm\_\allowbreak{}F0\_\allowbreak{}F0}{722}--\leandecl{comm\_\allowbreak{}F0\_\allowbreak{}F7}{784}):
+\begin{align}
+  x, y \in G &\implies [x, y] \in F_2,\quad [x, y]_2 = x_0 y_1 - x_1 y_0; \label{eq:c00} \\
+  y \in F_2 &\implies [x, y] \in F_3,\quad [x, y]_3 = x_0 y_2,\quad [x, y]_5 = x_1 y_2; \label{eq:c02} \\
+  y \in F_3 &\implies [x, y] \in F_4',\quad [x, y]_4 = x_0 y_3,\quad [x, y]_7 \equiv x_1 y_5 \text{ (when } x_0 = y_4 = y_6 = 0\text{)}; \label{eq:c03} \\
+  y \in F_4' &\implies [x, y] \in F_6,\quad [x, y]_6 = x_0 y_4; \label{eq:c04} \\
+  y \in F_6 &\implies [x, y] \in F_7,\quad [x, y]_7 = x_0 y_6; \label{eq:c06} \\
+  y \in F_7 &\implies [x, y] \in F_8,\quad [x, y]_8 = x_0 y_7. \label{eq:c07}
+\end{align}
+(In addition, for $x \in F_1$ and $y \in F_3$ we have $[x, y] \in F_7$ with $[x, y]_7 = x_1 y_5$, and for $x \in F_1$ and $y \in F_4'$ we have $[x, y] \in F_8$ with $[x, y]_8 = x_1 y_4$; \leandecl{comm\_\allowbreak{}F1\_\allowbreak{}F3}{797}, \leandecl{comm\_\allowbreak{}F1\_\allowbreak{}F4p}{816}.)
+The containment $[G, S] \le S'$ in each of the six equalities of~\eqref{eq:lcs} follows immediately from~\eqref{eq:c00}--\eqref{eq:c07}.
+The reverse inclusions are proved from the bottom up using~\eqref{eq:factor}:
+\begin{itemize}[nosep]
+  \item $e_8(t) = [e_0(1), e_7(t)] \in [G, F_7]$ (\leandecl{comm\_\allowbreak{}oneP\_\allowbreak{}07}{861}), so $F_8 \le [G, F_7]$;
+  \item $[e_0(1), e_6(t)] \in e_7(t) F_8$ and $F_8 \le [G, F_6]$, so $e_7(t) \in [G, F_6]$ and $F_7 \le [G, F_6]$;
+  \item $[e_0(1), e_4(t)] \in e_6(t) F_7$ and $F_7 \le [G, F_4']$, so $e_6(t) \in [G, F_4']$ and $F_6 \le [G, F_4']$;
+  \item $[e_0(1), e_3(t)] \in e_4(t) F_6$ and $F_6 \le [G, F_3]$, so $e_4(t) \in [G, F_3]$ and $F_4' \le [G, F_3]$;
+  \item $[e_1(1), e_2(t)] \in e_5(t) F_4'$ and $[e_0(1), e_2(t)] \in e_3(t) F_4'$ with $F_4' \le [G, F_2]$, giving $e_3(t), e_5(t) \in [G, F_2]$ and $F_3 \le [G, F_2]$;
+  \item $[e_0(1), e_1(t)] \in e_2(t) F_3$ with $F_3 \le [G, G]$, giving $e_2(t) \in [G, G]$ and $F_2 \le [G, G]$.
+\end{itemize}
+For~\eqref{eq:centralizer}, if $x_0 = 0$ and $y \in F_6$, then $E_1(0) = \id$ and $E_2$ fixes coordinates $6, 7, 8$, so $x y = y x$; conversely, if $x \in C_G(F_6)$, then $e_6(1) \in F_6$ gives $0 = [x, e_6(1)]_7 = x_0$ by~\eqref{eq:c06}.
+Since every group automorphism preserves $[G, S]$ and centralizers of characteristic subgroups (and its inverse does as well), $\alpha$ preserves all seven subgroups.
+\end{proof}
+
+We next show that the two competing commutator paths to $e_7(1)$ and $e_8(1)$ force the diagonal action of every continuous automorphism of $G$ on $(v_0, v_1)$ to collapse to a single sign $\varepsilon(\alpha) \in \{+1, -1\}$, and expose a $1$-dimensional abelian quotient of the index-$2$ subgroup $\Aut_{\mathrm{cont}}^+(G)$.
+
+\begin{proposition}[Automorphism rigidity and the character $\tau$; \leandecl{contAut\_\allowbreak{}rigidity}{1083}, \leandecl{eps\_\allowbreak{}comp}{1298}, \leandecl{tau\_\allowbreak{}comp}{1269}]\label{prop:rigidity}
+For every continuous group automorphism $\alpha$ of $G$, put $\varepsilon(\alpha) := (\alpha(e_0(1)))_0 \in \R$ and $\tau(\alpha) := (\alpha(e_1(1)))_2 \in \R$. Then:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $\varepsilon(\alpha) \in \{+1, -1\}$, and for all $t \in \R$,
+  \[
+    (\alpha(e_0(t)))_0 = \varepsilon(\alpha)\, t, \qquad
+    (\alpha(e_1(t)))_1 = \varepsilon(\alpha)\, t, \qquad
+    (\alpha(e_2(t)))_2 = t;
+  \]
+  \item for any two continuous group automorphisms $\alpha, \beta$ of $G$, $\varepsilon(\beta \circ \alpha) = \varepsilon(\beta)\,\varepsilon(\alpha)$;
+  \item if in addition $\varepsilon(\alpha) = 1$, then $\tau(\beta \circ \alpha) = \tau(\beta) + \tau(\alpha)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Recall first that every continuous additive map $\varphi : \R \to \R$ equals $t \mapsto \varphi(1)\, t$ (\leandecl{real\_\allowbreak{}addHom\_\allowbreak{}eq\_\allowbreak{}mul}{1036}, by $\mathbb{Q}$-linearity and density of $\mathbb{Q}$ in $\R$).
+
+(i) Put $a_1 := (\alpha(e_0(1)))_0$ and $b_2 := (\alpha(e_1(1)))_1$.
+Since $(x \cdot y)_0 = x_0 + y_0$ and $(x \cdot y)_1 = x_1 + y_1$, the maps $t \mapsto (\alpha(e_0(t)))_0$ and $t \mapsto (\alpha(e_1(t)))_1$ are continuous additive endomorphisms of $\R$, so $(\alpha(e_0(t)))_0 = a_1 t$ and $(\alpha(e_1(t)))_1 = b_2 t$ for all $t \in \R$.
+Similarly, because $\alpha$ preserves $F_1, F_2, F_3$ (Lemma~\ref{lem:filtration}) and $(x \cdot y)_2 = x_2 + y_2$ whenever $y \in F_1$, the map $t \mapsto (\alpha(e_2(t)))_2$ equals $c_2 t$ with $c_2 := (\alpha(e_2(1)))_2$.
+
+We check $a_1 \ne 0$ and $b_2 \ne 0$.
+Pick $x \in G$ with $\alpha(x) = e_0(1)$; writing $x = e_0(x_0) u$ with $u \in F_1$ gives $\alpha(u) \in F_1$ and thus $1 = (\alpha(x))_0 = a_1 x_0 + 0$, so $a_1 \ne 0$.
+Pick $y \in G$ with $\alpha(y) = e_1(1)$; since $e_1(1) \in F_1$, we have $y \in F_1$ (by Lemma~\ref{lem:filtration}), so $y = e_1(y_1) v$ with $v \in F_2$, giving $\alpha(v) \in F_2$ and $1 = (\alpha(y))_1 = b_2 y_1 + 0$, whence $b_2 \ne 0$.
+
+Now propagate scaling factors down the characteristic filtration using~\eqref{eq:c00}--\eqref{eq:c07} and $\alpha([g, h]) = [\alpha(g), \alpha(h)]$, noting that $e_1(1) \in F_1$ implies $(\alpha(e_1(1)))_0 = 0$:
+\begin{itemize}[nosep]
+  \item $[e_0(1), e_1(1)] \in e_2(1) F_3$ gives $c_2 = (\alpha(e_2(1)))_2 = a_1 b_2 - (\alpha(e_0(1)))_1 \cdot 0 = a_1 b_2$;
+  \item $[e_0(1), e_2(1)] \in e_3(1) F_4'$ gives $(\alpha(e_3(1)))_3 = a_1 c_2 = a_1^2 b_2$, and $[e_1(1), e_2(1)] \in e_5(1) F_4'$ gives $(\alpha(e_5(1)))_5 = b_2 c_2 = a_1 b_2^2$;
+  \item $[e_0(1), e_3(1)] \in e_4(1) F_6$ gives $(\alpha(e_4(1)))_4 = a_1 (a_1^2 b_2) = a_1^3 b_2$;
+  \item $[e_0(1), e_4(1)] \in e_6(1) F_7$ gives $(\alpha(e_6(1)))_6 = a_1 (a_1^3 b_2) = a_1^4 b_2$;
+  \item on coordinate~$7$, $[e_0(1), e_6(1)] \in e_7(1) F_8$ gives $(\alpha(e_7(1)))_7 = a_1 (a_1^4 b_2) = a_1^5 b_2$, whereas $[e_1(1), e_5(1)] = e_7(1)$ (\leandecl{comm\_\allowbreak{}oneP\_\allowbreak{}15}{879}, with $\alpha(e_1(1)) \in F_1$ and $\alpha(e_5(1)) \in F_3$) gives $(\alpha(e_7(1)))_7 = b_2 (a_1 b_2^2) = a_1 b_2^3$; thus $a_1^5 b_2 = a_1 b_2^3$, and cancelling $a_1 b_2 \ne 0$ yields
+  \begin{equation}\label{eq:rel7}
+    b_2^2 = a_1^4;
+  \end{equation}
+  \item on coordinate~$8$, $[e_0(1), e_7(1)] = e_8(1)$ (\leandecl{comm\_\allowbreak{}oneP\_\allowbreak{}07}{861}) gives $(\alpha(e_8(1)))_8 = a_1 (a_1^5 b_2) = a_1^6 b_2$, whereas $[e_1(1), e_4(1)] = e_8(1)$ (\leandecl{comm\_\allowbreak{}oneP\_\allowbreak{}14}{870}, with $\alpha(e_1(1)) \in F_1$ and $\alpha(e_4(1)) \in F_4'$) gives $(\alpha(e_8(1)))_8 = b_2 (a_1^3 b_2) = a_1^3 b_2^2$; thus $a_1^6 b_2 = a_1^3 b_2^2$, and cancelling $a_1^3 b_2 \ne 0$ yields
+  \begin{equation}\label{eq:rel8}
+    b_2 = a_1^3.
+  \end{equation}
+\end{itemize}
+Substituting~\eqref{eq:rel8} into~\eqref{eq:rel7} yields $a_1^6 = a_1^4$, i.e.\ $a_1^4(a_1^2 - 1) = 0$.
+Since $a_1 \ne 0$, we conclude $a_1^2 = 1$, hence $a_1 \in \{+1, -1\}$, $b_2 = a_1^3 = a_1$, and $c_2 = a_1 b_2 = a_1^2 = 1$, proving~(i).
+
+(ii) Write $\alpha(e_0(1)) = e_0(\varepsilon(\alpha))\, u$ with $u \in F_1$. Since $\beta(u) \in F_1$, applying $\beta$ and taking coordinate~$0$ gives $\varepsilon(\beta \circ \alpha) = (\beta(e_0(\varepsilon(\alpha))))_0 + 0 = \varepsilon(\beta)\,\varepsilon(\alpha)$ by~(i).
+
+(iii) Assume $\varepsilon(\alpha) = 1$. Since $\alpha(e_1(1)) \in F_1$ has coordinate~$1$ equal to $\varepsilon(\alpha) = 1$ and coordinate~$2$ equal to $\tau(\alpha)$, the factorization~\eqref{eq:factor} writes $\alpha(e_1(1)) = e_1(1)\, e_2(\tau(\alpha))\, w$ for some $w \in F_3$.
+Applying $\beta$ gives $\beta(\alpha(e_1(1))) = \beta(e_1(1))\,\beta(e_2(\tau(\alpha)))\,\beta(w)$, where $\beta(e_2(\tau(\alpha))) \in F_2 \subseteq F_1$ has coordinate~$2$ equal to $\tau(\alpha)$ by~(i), and $\beta(w) \in F_3 \subseteq F_1$ has coordinate~$2$ equal to $0$.
+Since $(p \cdot q)_2 = p_2 + q_2$ whenever $q \in F_1$, we obtain $\tau(\beta \circ \alpha) = (\beta(e_1(1)))_2 + \tau(\alpha) + 0 = \tau(\beta) + \tau(\alpha)$.
+\end{proof}
+
+\section{Baire Automatic Continuity, Proof of Main Theorems, and ACCM Problem~10.20}\label{sec:baire}
+
+\subsection{Baire automatic continuity and exclusion of connected integrals}
+In Definition~\ref{def:integral}, a Lie integral $f : G \to K$ is only assumed to be a smooth \emph{injective} homomorphism with $f(G) = [K, K]$, not a topological embedding onto a closed subgroup; hence continuity of the induced conjugation action of $K$ on $G$ (with respect to the intrinsic Euclidean topology of $G$, not the subspace topology inherited from $K$) requires proof.
+A single short application of the Baire category theorem over the $\sigma$-compact exhaustion $G = \bigcup_{n \in \N} \overline{B}(0, n)$ yields automatic continuity in full locally compact Hausdorff generality, with no smoothness needed at all.
+
+\begin{lemma}[Baire automatic point-continuity; \leandecl{exists\_\allowbreak{}continuousAt\_\allowbreak{}of\_\allowbreak{}comp\_\allowbreak{}injective}{1314}]\label{lem:baire}
+Let $X$ be a nonempty Baire topological space, let $Y$ be a Hausdorff space, and let $f : G \to Y$ be a continuous injective map.
+If $\varphi : X \to G$ is any map such that the composite $f \circ \varphi : X \to Y$ is continuous, then there exists a point $x_0 \in X$ at which $\varphi$ is continuous.
+\end{lemma}
+
+\begin{proof}
+For each $n \in \N$, let $B_n := \{z \in \R^9 : \|z\| \le n\} \subseteq G$ be the closed Euclidean ball of radius~$n$, and set $S_n := (f \circ \varphi)^{-1}(f(B_n)) \subseteq X$.
+Since $G = \R^9$ is finite-dimensional, each $B_n$ is compact; because $f$ is continuous and $Y$ is Hausdorff, each $f(B_n)$ is compact and hence closed in $Y$, so each $S_n$ is closed in $X$.
+Moreover $\bigcup_{n \in \N} S_n = X$, since for every $x \in X$ one has $\varphi(x) \in B_n$ for any $n \ge \|\varphi(x)\|$.
+
+Because $X$ is a nonempty Baire space, not every $S_n$ can have empty interior: there exist $n \in \N$ and $x_0 \in \mathrm{int}(S_n)$.
+Now the restricted map $f|_{B_n} : B_n \to f(B_n)$ is a continuous bijection from a compact space to a Hausdorff space, hence a homeomorphism.
+For every $z \in S_n$, we have $(f \circ \varphi)(z) \in f(B_n)$ and—by injectivity of $f$ on all of $G$—$\varphi(z) = (f|_{B_n})^{-1}\bigl((f \circ \varphi)(z)\bigr)$.
+Thus $\varphi|_{S_n}$ is continuous, and since $S_n$ is a neighborhood of $x_0$ in $X$, $\varphi$ is continuous at $x_0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:strong} and~\ref{thm:main}]
+Part~(i) of Theorem~\ref{thm:strong} is Proposition~\ref{prop:disconnected} (with $G = \R^9$ connected and simply connected by Proposition~\ref{prop:G9}).
+
+For part~(iii) (\leandecl{not\_\allowbreak{}connected\_\allowbreak{}topological\_\allowbreak{}integral}{1356}), suppose for contradiction that $K$ is a connected, locally compact, Hausdorff topological group and $f : G \to K$ is a continuous injective group homomorphism with $f(G) = [K, K]$.
+Since $[K, K]$ is a normal subgroup of $K$, for every $k \in K$ and $x \in G$ we have $k f(x) k^{-1} \in f(G)$; by injectivity of $f$, there is a unique element $\alpha_k(x) \in G$ such that
+\[
+  f(\alpha_k(x)) = k\, f(x)\, k^{-1}.
+\]
+Injectivity of $f$ immediately implies that each $\alpha_k : G \to G$ is a group homomorphism, with $\alpha_1 = \id_G$ and $\alpha_{k_1 k_2} = \alpha_{k_1} \circ \alpha_{k_2}$ for all $k_1, k_2 \in K$; in particular $\alpha_{k^{-1}} = \alpha_k^{-1}$, so each $\alpha_k$ is a group automorphism of $G$.
+
+\emph{Step 1 (Continuity of each $\alpha_k$).}
+Fix $k \in K$. The composite $(f \circ \alpha_k)(x) = k\, f(x)\, k^{-1}$ is continuous on $G$, and $G = \R^9$ is a nonempty locally compact Hausdorff (hence Baire) space.
+By Lemma~\ref{lem:baire} applied to $X = G$ and $\varphi = \alpha_k$, there exists $x_0 \in G$ at which $\alpha_k$ is continuous.
+For any $x \in G$, writing $\alpha_k(y) = \alpha_k(x x_0^{-1})\,\alpha_k(x_0 x^{-1} y)$ translates continuity from $x_0$ to $x$; thus $\alpha_k$ is a continuous group automorphism of $G$ for every $k \in K$.
+
+\emph{Step 2 (Triviality of the sign character on $K$).}
+By Step~1 and Proposition~\ref{prop:rigidity}(i)--(ii), $\tilde{\varepsilon}(k) := \varepsilon(\alpha_k) = (\alpha_k(e_0(1)))_0$ takes values in $\{+1, -1\}$ and satisfies $\tilde{\varepsilon}(1) = 1$ and $\tilde{\varepsilon}(k_1 k_2) = \tilde{\varepsilon}(k_1)\,\tilde{\varepsilon}(k_2)$.
+Define $\psi : K \to G$ by $\psi(k) := \alpha_k(e_0(1))$.
+Then $(f \circ \psi)(k) = k\, f(e_0(1))\, k^{-1}$ is continuous on $K$.
+Because $K$ is nonempty ($1 \in K$), locally compact, and Hausdorff, $K$ is a Baire space; applying Lemma~\ref{lem:baire} to $X = K$ and $\varphi = \psi$ yields $k_0 \in K$ at which $\psi$, and hence $\tilde{\varepsilon}(k) = (\psi(k))_0$, is continuous.
+For any $k \in K$, the identity $\tilde{\varepsilon}(k') = \tilde{\varepsilon}(k k_0^{-1})\,\tilde{\varepsilon}(k_0 k^{-1} k')$ translates continuity from $k_0$ to $k$.
+Thus $\tilde{\varepsilon} : K \to \R$ is continuous everywhere on $K$.
+Consequently $U := \{k \in K : \tilde{\varepsilon}(k) = 1\} = \tilde{\varepsilon}^{-1}(\{1\}) = \tilde{\varepsilon}^{-1}((0, \infty))$ is both closed and open in $K$ and contains $1$.
+Since $K$ is connected, $U = K$, i.e., $\varepsilon(\alpha_k) = 1$ for every $k \in K$.
+
+\emph{Step 3 (Vanishing of $\tau$ on $[K, K]$ and contradiction).}
+Define $\tilde{\tau} : K \to \R$ by $\tilde{\tau}(k) := \tau(\alpha_k) = (\alpha_k(e_1(1)))_2$.
+Clearly $\tilde{\tau}(1) = (e_1(1))_2 = 0$, and for every $k_1, k_2 \in K$, since $\varepsilon(\alpha_{k_2}) = 1$ by Step~2, Proposition~\ref{prop:rigidity}(iii) gives
+\[
+  \tilde{\tau}(k_1 k_2) = \tau(\alpha_{k_1} \circ \alpha_{k_2}) = \tau(\alpha_{k_1}) + \tau(\alpha_{k_2}) = \tilde{\tau}(k_1) + \tilde{\tau}(k_2).
+\]
+Thus $\tilde{\tau} : K \to (\R, +)$ is a group homomorphism into an abelian group, so $\tilde{\tau}(y) = 0$ for every $y \in [K, K]$ (every commutator maps to $\tilde{\tau}(a) + \tilde{\tau}(b) - \tilde{\tau}(a) - \tilde{\tau}(b) = 0$).
+In particular, since $f(e_0(1)) \in f(G) = [K, K]$, we must have $\tilde{\tau}(f(e_0(1))) = 0$.
+On the other hand, $f\bigl(\alpha_{f(e_0(1))}(e_1(1))\bigr) = f(e_0(1)) f(e_1(1)) f(e_0(1))^{-1} = f\bigl(e_0(1) e_1(1) e_0(-1)\bigr)$, so injectivity of $f$ and~\eqref{eq:gmul} give
+\[
+  \tilde{\tau}(f(e_0(1))) = \bigl(e_0(1)\, e_1(1)\, e_0(-1)\bigr)_2 = c(1, 1)_2 = 1,
+\]
+contradicting $0 = 1$. This proves Theorem~\ref{thm:strong}(iii).
+
+For Theorem~\ref{thm:strong}(ii) (\leandecl{not\_\allowbreak{}admitsIntegral\_\allowbreak{}G9\_\allowbreak{}true}{1487}), any connected Hausdorff $e$-dimensional real $C^{\infty}$ Lie group $H$ is a connected topological group and is locally compact (being locally modeled on the finite-dimensional proper space $\R^e$), and any $C^{\infty}$ map $f : G \to H$ is continuous; hence~(iii) implies $\neg\,\texttt{AdmitsIntegral}\ G\ \texttt{true}$.
+Theorem~\ref{thm:main} is an immediate consequence of Theorem~\ref{thm:strong}(i)--(ii).
+\end{proof}
+
+\subsection{Characteristic nilpotency of $\fg$ and ACCM Problem~10.20}
+For completeness, we record the short self-contained Lie-algebra proof of Corollary~\ref{cor:accm} (which also holds over any field of characteristic zero, and in particular over $\mathbb{C}$).
+
+\begin{proposition}[Characteristic nilpotency and non-integrability of $\fg$]\label{prop:accm}
+Let $\fg$ be the $9$-dimensional real Lie algebra defined by~\eqref{eq:brackets}. Then:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item every derivation $D \in \Der(\fg)$ satisfies $D(\fg) \subseteq [\fg, \fg] = \spn(v_2, \dots, v_8)$ and is strictly lower-triangular in the ordered basis $(v_0, v_1, v_2, v_3, v_5, v_4, v_6, v_7, v_8)$; in particular $\fg$ is characteristically nilpotent, with $\dim \Der(\fg) = 14$ (and $\dim \mathrm{Inn}(\fg) = 8$, $\dim \Der(\fg)/\mathrm{Inn}(\fg) = 6$);
+  \item there exists no (finite- or infinite-dimensional) Lie algebra $\fk$ satisfying $[\fk, \fk] \cong \fg$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) The lower central series of $\fg$ is $\fg_2 = \spn(v_2, \dots, v_8)$, $\fg_3 = \spn(v_3, \dots, v_8)$, $\fg_4 = \spn(v_4, v_6, v_7, v_8)$, $\fg_5 = \spn(v_6, v_7, v_8)$, $\fg_6 = \spn(v_7, v_8)$, $\fg_7 = \R v_8$, $\fg_8 = 0$, and the centralizer of $\fg_5$ is $\ff_1 := C_{\fg}(\fg_5) = \spn(v_1, \dots, v_8)$ (since $[v_0, v_6] = v_7 \ne 0$).
+Every $D \in \Der(\fg)$ preserves each $\fg_m$ and $\ff_1$, so $D v_0 \equiv \lambda v_0 \pmod{\ff_1}$ and $D v_1 \equiv \mu v_1 \pmod{\fg_2}$ for scalars $\lambda, \mu \in \R$.
+By the Leibniz rule along~\eqref{eq:brackets}, the induced diagonal weights on $v_2, v_3, v_4, v_5, v_6, v_7, v_8$ are $\lambda + \mu$, $2\lambda + \mu$, $3\lambda + \mu$, $\lambda + 2\mu$, $4\lambda + \mu$, $5\lambda + \mu$, $6\lambda + \mu$.
+Applying $D$ to $[v_1, v_5] = v_7$ gives $\mu + (\lambda + 2\mu) = 5\lambda + \mu$, i.e.\ $\mu = 2\lambda$; applying $D$ to $[v_1, v_4] = v_8$ gives $\mu + (3\lambda + \mu) = 6\lambda + \mu$, i.e.\ $\mu = 3\lambda$.
+Hence $\lambda = \mu = 0$, so $D v_0 \equiv c v_1 \pmod{\fg_2}$ for some $c \in \R$ and $D v_1 \in \fg_2$.
+Then $D v_2 = [D v_0, v_1] + [v_0, D v_1] \in \fg_3$, whence $D v_3 = [D v_0, v_2] + [v_0, D v_2] \equiv c [v_1, v_2] = c v_5 \pmod{\fg_4}$.
+Applying $D$ to $[v_1, v_3] = 0$ yields $0 = [D v_1, v_3] + [v_1, D v_3] \equiv c [v_1, v_5] = c v_7 \pmod{\fg_7}$ (as $[\fg_2, v_3] \subseteq \R v_8 = \fg_7$ and $[v_1, \fg_4] \subseteq \R v_8 = \fg_7$), forcing $c = 0$.
+Thus $D v_0, D v_1 \in \fg_2$, $D(\fg_2) \subseteq \fg_3$, $D v_3 \in \fg_4$, $D v_5 = [D v_1, v_2] + [v_1, D v_2] \in \fg_6$, and $D(\fg_m) \subseteq \fg_{m+1}$ for $m \ge 4$, so $D(\fg) \subseteq \fg_2$ and every product of $8$ derivations of $\fg$ vanishes (i.e.\ $\fg$ is characteristically nilpotent~\cite{DL57}).
+Solving the remaining linear constraints from the six zero relations among $v_0, v_1$ (namely $[v_1, v_3] = [v_1, v_6] = [v_1, v_7] = [v_0, v_5] = 0$ and the consistent extensions to $v_2, \dots, v_8$) leaves the $14$-dimensional space $\Der(\fg)$ parameterized freely by the $14$ coefficients $(D v_0)_{6,7,8}$, $(D v_1)_{6,7,8}$, $(D v_2)_{7,8}$, $(D v_3)_8$, $(D v_4)_8$, $(D v_5)_{7,8}$, $(D v_6)_8$, $(D v_7)_8$ (subject only to the linear propagation relations fixing the remaining coordinates in $\fg_2$); since $Z(\fg) = \R v_8$ is $1$-dimensional, $\dim \mathrm{Inn}(\fg) = 9 - 1 = 8$.
+
+(ii) (Cf.\ Leger--T\^og\^o~\cite[Theorem~3]{LT59}.) Suppose $\fg = [\fk, \fk]$ for a Lie algebra $\fk$.
+Then $\fg$ is an ideal of $\fk$, so $D_x := \ad_{\fk}(x)|_{\fg} \in \Der(\fg)$ for every $x \in \fk$.
+By~(i), every $D \in \Der(\fg)$ satisfies $D(v_1) \in \fg_2$ and $D(\fg_2) \subseteq \fg_3$, so $[D_x, D_y](v_1) = D_x(D_y v_1) - D_y(D_x v_1) \in \fg_3$ for all $x, y \in \fk$.
+Since $\ad_{\fk}([x, y])|_{\fg} = [D_x, D_y]$ and $\fg = [\fk, \fk]$ is spanned by $\{[x, y] : x, y \in \fk\}$, it follows that $[z, v_1] \in \fg_3$ for all $z \in \fg$, contradicting $[v_0, v_1] = v_2 \notin \fg_3$.
+\end{proof}
+
+\begin{remark}[Invariance under variations of Definition~\ref{def:integral} and relation to Dyer's algebra]\label{rem:variants}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item \emph{Closed vs.\ immersed derived subgroups.} Because $\iota(G) = [H, H]$ in Proposition~\ref{prop:disconnected} is already closed and open in $H$, while Theorem~\ref{thm:strong}(iii) excludes all continuous injective homomorphisms $G \to K$ onto $[K, K]$, Theorem~\ref{thm:main} remains valid verbatim whether Lie integrals are required to be closed embedded Lie subgroups, immersed Lie subgroups, or merely continuous injective homomorphisms. Moreover, $H = G \rtimes_{\sigma} (\Z/2\Z)$ has the same dimension~$9$ as $G$, achieves the minimum possible number of connected components $|\pi_0(H)| = 2$, and is even a real linear algebraic group (its unipotent radical $G$ extending across the order-$2$ automorphism $\sigma$).
+  \item \emph{Complex Lie groups.} Complexifying~\eqref{eq:brackets},~\eqref{eq:gmul}, and $\sigma$ gives a connected, simply connected $9$-dimensional complex nilpotent Lie group $G_{\mathbb{C}} \cong \mathbb{C}^9$ with $G_{\mathbb{C}} = [G_{\mathbb{C}} \rtimes_{\sigma} (\Z/2\Z),\, G_{\mathbb{C}} \rtimes_{\sigma} (\Z/2\Z)]$ (clopen of index~$2$) and no connected complex (or real!) Lie integral, since Proposition~\ref{prop:rigidity} over $\mathbb{C}$ forces $a_1^2 = 1$ in $\mathbb{C}^{\times}$, hence still $a_1 \in \{+1, -1\}$.
+  \item \emph{Comparison with Dyer~\cite{Dye70}.} Like Dyer's $9$-dimensional characteristically nilpotent Lie algebra (whose automorphism group has unipotent identity component and a finite quotient of order~$2$ over $\R$), the Lie algebra~\eqref{eq:brackets} couples a maximal-class filiform backbone $(v_0, v_1, v_2, v_3, v_4, v_6, v_7, v_8)$ with a side element $v_5 = [v_1, v_2]$ creating the two incompatible homogeneity constraints $\mu = 2\lambda$ and $\mu = 3\lambda$ while remaining invariant under the $\Z/2\Z$-grading $\sigma$ that negates both generators $v_0$ and $v_1$.
+\end{enumerate}
+\end{remark}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+The complete proofs of Theorems~\ref{thm:main} and~\ref{thm:strong} are formally verified in Lean~4 (using toolchain \texttt{leanprover/lean4:v4.35.0-rc2}) over Mathlib in the single self-contained 1,545-line module \texttt{Mathoverflow462047.lean}, requiring only eleven targeted Mathlib imports: four public imports specifying Definition~\ref{def:integral} (for simply connected spaces, Euclidean $L^2$ spaces, smooth Lie groups, and commutator subgroups), three private mathematical imports (convex contractibility of $\R^9$ and the Baire category theorem for locally compact regular spaces), and four tactic modules (\texttt{FinCases}, \texttt{Linarith}, \texttt{NormNum}, and \texttt{Ring}).
+Moreover, Theorem~\ref{thm:strong}(iii) (\texttt{mathoverflow\_\allowbreak{}462047\_\allowbreak{}strong}) is universe-polymorphic in the ambient connected locally compact Hausdorff group $K : \texttt{Type u}$, ruling out continuous realizations in every universe~\texttt{u}.
+Table~\ref{tab:alignment} records the exact correspondence between the results in this paper and the declarations in \texttt{Mathoverflow462047.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Alignment between paper statements and declarations in \texttt{Mathoverflow462047.lean}.}\label{tab:alignment}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}r@{}}
+\toprule
+\textbf{Paper reference} & \textbf{Lean declaration (\texttt{Mathoverflow462047.*})} & \textbf{Lines} \\
+\midrule
+Definition~\ref{def:integral} & \texttt{Euclidean}, \texttt{model}, \texttt{AdmitsIntegral} & 66--81 \\
+Subgroup $\fa$ and cocycle~\eqref{eq:cocycle} & \texttt{Vec7}, \texttt{mulA}, \texttt{negA}, \texttt{expAd2}, \texttt{expAd1}, \texttt{cocycle12} & 90--138 \\
+Polynomial Lie group $G$ (Proposition~\ref{prop:G9}) & \texttt{G9}, \texttt{gmul}, \texttt{gone}, \texttt{ginv}, \texttt{contDiff\_gmul}, \texttt{contDiff\_ginv} & 141--333 \\
+One-parameter axes and~\eqref{eq:factor} & \texttt{oneP}, \texttt{oneP\_add}, \texttt{oneP\_inv}, \texttt{G9\_factor} & 335--371 \\
+Involution $\sigma$ on $G$ & \texttt{sigmaSign}, \texttt{sigmaFun}, \texttt{sigmaFun\_invol}, \texttt{sigmaFun\_mul}, \texttt{contDiff\_sigmaFun} & 376--401 \\
+Semidirect Lie group $H = G \rtimes_{\sigma} (\Z/2\Z)$ & \texttt{H9}, \texttt{hmul}, \texttt{hinv}, \texttt{instGroupH9}, \texttt{lieGroup\_H9}, \texttt{inclH} & 403--479 \\
+Proposition~\ref{prop:disconnected} ($[H, H] = \iota(G)$) & \texttt{odd\_oneP\_mem\_commH}, \texttt{all\_oneP\_mem\_commH}, \texttt{inclH\_range\_eq\_commutator}, \texttt{admitsIntegral\_G9\_false} & 481--602 \\
+Lemma~\ref{lem:filtration} (characteristic filtration) & \texttt{stepSub\_eq\_ladder}, \texttt{inF1\_iff\_centralizes\_F6}, \texttt{aut\_preserves\_filtration} & 887--1081 \\
+Proposition~\ref{prop:rigidity} (rigidity and $\tau$) & \texttt{contAut\_rigidity}, \texttt{tau\_comp}, \texttt{eps\_comp} & 1083--1307 \\
+Lemma~\ref{lem:baire} (Baire point-continuity) & \texttt{exists\_continuousAt\_of\_comp\_injective} & 1314--1351 \\
+Theorem~\ref{thm:strong}(ii)--(iii) & \texttt{not\_connected\_topological\_integral}, \texttt{not\_admitsIntegral\_G9\_true}, \texttt{mathoverflow\_462047\_strong} & 1356--1516 \\
+Theorem~\ref{thm:main} & \texttt{mathoverflow\_462047} & 1528--1536 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The proof contains zero \texttt{sorry}, zero \texttt{decide} or \texttt{native\_decide} tactics, zero \texttt{maxHeartbeats} overrides, and zero custom axioms, building with zero warnings when both \texttt{warningAsError} and the Mathlib standard linter set are enabled.
+Both the \texttt{\#print axioms} guards (lines~1518--1544) and independent kernel verification via \texttt{comparator} against the 59-line specification \texttt{Challenge.lean} verify that the main theorems \texttt{mathoverflow\_\allowbreak{}462047} and \texttt{mathoverflow\_\allowbreak{}462047\_\allowbreak{}strong} depend strictly on Lean's three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\section*{Acknowledgements}
+We thank David~A.~Towers for posing MathOverflow question~462047 (and Ara\'ujo, Cameron, Casolo, and Matucci for posing Problem~10.20 in~\cite{ACCM19}), and the Mathlib community for maintaining the Lean~4 manifold, Lie-group, and topology libraries used in this formalization.
+
+\begin{thebibliography}{13}
+
+\bibitem{ACCM19}
+J.~Ara\'ujo, P.~J. Cameron, C.~Casolo, and F.~Matucci, \emph{Integrals of groups}, Bull. Math. Sci. \textbf{9} (2019), no.~3, 1950008.
+
+\bibitem{AAC24}
+J.~Ara\'ujo, J.~P. Ara\'ujo, P.~J. Cameron, T.~Dobson, A.~Hulpke, and P.~Lopes, \emph{Integrals of groups.~II}, Israel J. Math. \textbf{263} (2024), no.~1, 49--91.
+
+\bibitem{DL57}
+J.~Dixmier and W.~G. Lister, \emph{Derivations of nilpotent Lie algebras}, Proc. Amer. Math. Soc. \textbf{8} (1957), 155--159.
+
+\bibitem{Dye70}
+J.~L. Dyer, \emph{A nilpotent Lie algebra with nilpotent automorphism group}, Bull. Amer. Math. Soc. \textbf{76} (1970), no.~1, 52--56.
+
+\bibitem{Got49}
+M.~Got\^o, \emph{A theorem on compact semi-simple groups}, J. Math. Soc. Japan \textbf{1} (1949), no.~3, 270--272.
+
+\bibitem{Gre69}
+L.~Greenberg, \emph{Commutator groups and algebras}, J. Res. Nat. Bur. Standards Sect.~B \textbf{73B} (1969), no.~3, 247--249.
+
+\bibitem{HM07}
+K.~H. Hofmann and S.~A. Morris, \emph{The Lie Theory of Connected Pro-Lie Groups}, EMS Tracts in Mathematics, vol.~2, European Mathematical Society, Z\"urich, 2007.
+
+\bibitem{LL72}
+G.~Leger and E.~Luks, \emph{Cohomology theorems for Borel-like solvable Lie algebras in arbitrary characteristic}, Canad. J. Math. \textbf{24} (1972), no.~6, 1019--1026.
+
+\bibitem{LT59}
+G.~Leger and S.~T\^og\^o, \emph{Characteristically nilpotent Lie algebras}, Duke Math. J. \textbf{26} (1959), no.~4, 623--628.
+
+\bibitem{Neu56}
+B.~H. Neumann, \emph{On a question of Gasch\"utz}, Arch. Math. (Basel) \textbf{7} (1956), 87--90.
+
+\bibitem{ST26}
+S.~Siciliano and D.~A. Towers, \emph{On derived Lie algebras}, Arch. Math. (Basel) \textbf{126} (2026), no.~2, 139--151.
+
+\bibitem{Tow24}
+D.~A. Towers, \emph{Commutator-realisable connected simply connected Lie groups}, MathOverflow question~462047 (January~2024), \url{https://mathoverflow.net/questions/462047}; see also Mathematics Stack Exchange question~4841998, \url{https://math.stackexchange.com/questions/4841998}.
+
+\bibitem{Yam50}
+H.~Yamabe, \emph{On an arcwise connected subgroup of a Lie group}, Osaka Math. J. \textbf{2} (1950), no.~1, 13--14.
+
+\end{thebibliography}
+
+\end{document}

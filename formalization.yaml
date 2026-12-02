@@ -1,0 +1,140 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Connected Simply Connected Real Lie Group with a Disconnected Lie Integral and No Connected Lie Integral (MathOverflow 462047)"
+  description: >-
+    Unconditional Lean 4 disproof of MathOverflow question 462047 (posed by
+    David A. Towers, January 2024; cross-posted as Mathematics Stack Exchange
+    question 4841998), simultaneously resolving Problem 10.20 of Araujo,
+    Cameron, Casolo, and Matucci (Bull. Math. Sci. 9, 2019) in the negative and
+    demonstrating the sharpness of ambient connectedness in Theorem 5.3 of
+    Siciliano and Towers (Arch. Math. (Basel) 126, 2026), with companion AMS
+    LaTeX paper in paper/mathoverflow_462047.tex. Constructs an explicit
+    connected, simply connected 9-dimensional nilpotent real Lie group G
+    (whose Z/2Z-graded characteristically nilpotent Lie algebra has class 7)
+    that equals the clopen index-2 derived subgroup [H, H] of a 2-component
+    9-dimensional Lie group H = G rtimes (Z/2Z), yet admits no connected Lie
+    integral (closed or immersed) and indeed no continuous injective
+    homomorphism onto [K, K] for any connected, locally compact, Hausdorff
+    topological group K in any universe Type u.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.GR", "math.RT", "math.DG"]
+  msc2020: ["22E25", "17B30", "20F12", "22D05", "22E15"]
+
+sources:
+  - title: "A Connected Simply Connected Real Lie Group with a Disconnected Lie Integral and No Connected Lie Integral: A Disproof of MathOverflow Question 462047"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_462047.tex"
+    relationship: "other"
+    note: "Original construction of the 9-dimensional Z/2Z-graded characteristically nilpotent polynomial Lie group G, its 2-component Lie integral H = G rtimes (Z/2Z), direct group-level automorphism rigidity, and Baire-category automatic-continuity obstruction for arbitrary connected locally compact Hausdorff groups, with standalone AMS LaTeX exposition (paper/mathoverflow_462047.tex, paper/mathoverflow_462047.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Commutator-realisable connected simply connected Lie groups"
+    authors:
+      - "David A. Towers"
+    contributors:
+      - name: "David A. Towers"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/462047"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/462047"
+    relationship: "background"
+    note: "MathOverflow question 462047 (January 2024; cross-posted as Mathematics Stack Exchange question 4841998) asking whether a connected, simply connected real Lie group that is the derived subgroup of a possibly disconnected Lie group must also be the derived subgroup of a connected Lie group."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Integrals of groups"
+    authors:
+      - "Joao Araujo"
+      - "Peter J. Cameron"
+      - "Carlo Casolo"
+      - "Francesco Matucci"
+    id: "https://doi.org/10.1007/s13373-019-00138-y"
+    type: "article"
+    location: "Bulletin of Mathematical Sciences 9 (2019), no. 3, 1950008"
+    relationship: "background"
+    note: "Poses Problem 10.20 asking whether a Lie algebra is integrable (a derived Lie algebra) if and only if its corresponding Lie group is integrable."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On derived Lie algebras"
+    authors:
+      - "Salvatore Siciliano"
+      - "David A. Towers"
+    id: "https://doi.org/10.1007/s00013-025-02206-x"
+    type: "article"
+    location: "Archiv der Mathematik (Basel) 126 (2026), no. 2, 139-151"
+    relationship: "background"
+    note: "Proves in Theorem 5.3 that a simply connected real Lie group admits a simply connected Lie integral if and only if its Lie algebra is a derived Lie algebra; our counterexample shows the connectedness assumption on the ambient Lie integral cannot be omitted."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A nilpotent Lie algebra with nilpotent automorphism group"
+    authors:
+      - "Joan L. Dyer"
+    id: "https://doi.org/10.1090/S0002-9904-1970-12364-3"
+    type: "article"
+    location: "Bulletin of the American Mathematical Society 76 (1970), no. 1, 52-56"
+    relationship: "background"
+    note: "Introduces a 9-dimensional characteristically nilpotent Lie algebra with unipotent-by-finite automorphism group that motivates the 9-dimensional Z/2Z-graded Lie group constructed here."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional disproof of MathOverflow question
+    462047 (and Mathematics Stack Exchange question 4841998, as well as the
+    disconnected-integral case of Problem 10.20 of Araujo-Cameron-Casolo-Matucci
+    2019), together with the strengthened universe-polymorphic obstruction
+    ruling out any continuous injective homomorphism onto the derived subgroup
+    of any connected, locally compact, Hausdorff topological group K : Type u.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system constructing the 9-dimensional polynomial Malcev Lie group, its 2-component semidirect Lie integral, characteristic centralizer/LCS rigidity, and Baire automatic-continuity argument in Lean 4, with independent referee and comparator verification and companion LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 55 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 462047; formalized over 11 targeted Mathlib imports with zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, and strictly standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents designed the 9-dimensional Z/2Z-graded Lie group and Baire automatic-continuity proof, wrote Mathoverflow462047.lean, and prepared paper/mathoverflow_462047.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 59-line Challenge.lean (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim fidelity audit against MathOverflow question 462047 (noting both clopen embedded realization in H and immersed/continuous non-realization in any connected LCH group K), and programmatic declaration-level alignment check against paper/mathoverflow_462047.tex."
+
+alignment:
+  namespace: "Mathoverflow462047"
+  statements:
+    - source: "Theorem 1.2 (paper/mathoverflow_462047.tex); disproof of MathOverflow 462047"
+      lean: "Mathoverflow462047.mathoverflow_462047"
+      module: "Mathoverflow462047"
+      status: "proved"
+      note: "Disproves the claim that every connected, simply connected finite-dimensional real Lie group admitting a (possibly disconnected) Lie integral also admits a connected Lie integral."
+    - source: "Theorem 1.3 (paper/mathoverflow_462047.tex); strengthened locally compact Hausdorff obstruction"
+      lean: "Mathoverflow462047.mathoverflow_462047_strong"
+      module: "Mathoverflow462047"
+      status: "proved"
+      note: "Exhibits a connected, simply connected 9-dimensional smooth real Lie group G with AdmitsIntegral G false, not AdmitsIntegral G true, and no continuous injective homomorphism f : G ->* K with f.range = commutator K for any connected, locally compact, Hausdorff topological group K : Type u."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 462047 (asked by David A. Towers; see also Problem 10.20 of Araujo, Cameron, Casolo, and Matucci, 2019)."
